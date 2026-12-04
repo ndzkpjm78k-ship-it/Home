@@ -1,0 +1,13 @@
+MI CARTERA — PWA inicial
+
+1) Publica el contenido de esta carpeta en la raíz de tu repositorio GitHub Pages (index.html, manifest.json, sw.js e iconos).
+2) Abre la URL publicada en Safari del iPhone y usa Compartir > Añadir a pantalla de inicio.
+3) En la app, selecciona tu archivo Invers.xlsx.
+4) Introduce las cotizaciones actuales y el cambio USD/EUR y pulsa Actualizar análisis.
+
+IMPORTANTE:
+- El lector Excel se carga desde SheetJS CDN; la primera carga y la lectura del Excel requieren conexión a Internet.
+- No se consultan precios de mercado automáticamente. Esto evita mostrar precios desactualizados o inventados.
+- El análisis de coste usa FIFO y los flujos de caja identificables en las columnas del Excel. Revisa las advertencias.
+- La rentabilidad en EUR de activos USD usa el tipo de cambio actual introducido también para el coste, no el histórico por fecha.
+- Esta es una primera versión analítica, no una herramienta fiscal ni asesoramiento financiero.

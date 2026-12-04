@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101827"><link rel="manifest" href="manifest.json">
+<title>Mi Cartera</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#151f30;--muted:#9aabc2;--text:#edf3fb;--line:#29364a;--blue:#77a9ff;--green:#57d6a0;--red:#ff7f87}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#111e32,#0b1220 55%);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom)}
+main{max-width:1000px;margin:auto;padding:20px 0 48px}header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}h1{font-size:25px;margin:0}h2{font-size:17px;margin:0 0 14px}.sub,.muted{color:var(--muted);font-size:13px}.panel{background:rgba(21,31,48,.94);border:1px solid var(--line);border-radius:18px;padding:17px;margin:14px 0;box-shadow:0 10px 28px #0002}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.metric{background:#0d1727;border:1px solid var(--line);padding:13px;border-radius:13px;min-width:0}.metric small{display:block;color:var(--muted);font-size:12px}.metric strong{display:block;font-size:20px;margin-top:7px;overflow-wrap:anywhere}.positive{color:var(--green)}.negative{color:var(--red)}button,.filebtn{background:var(--blue);color:#071222;border:0;border-radius:11px;padding:11px 15px;font-weight:700;font-size:14px;cursor:pointer;display:inline-block}button.secondary{background:#26364e;color:var(--text)}input[type=file]{display:none}input[type=number]{background:#0c1625;border:1px solid #35445a;color:var(--text);border-radius:9px;padding:9px;width:100%;min-width:80px}label{font-size:12px;color:var(--muted);display:block;margin-bottom:5px}.controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:13px}th,td{text-align:right;padding:11px 9px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}th{color:var(--muted);font-weight:600}.pricegrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.priceitem{background:#0d1727;border:1px solid var(--line);border-radius:12px;padding:11px}.priceitem strong{display:block;margin-bottom:7px}.tag{font-size:11px;color:#c5d6ef;background:#26364e;border-radius:20px;padding:4px 8px}.notice{font-size:12px;line-height:1.5;color:var(--muted)}.bar{height:9px;background:#26364e;border-radius:10px;overflow:hidden;margin-top:7px}.bar span{display:block;height:100%;background:var(--blue)}.hidden{display:none}.error{color:#ff9da3}.footer{margin-top:24px;color:var(--muted);font-size:11px;text-align:center}
+@media(max-width:650px){.grid{grid-template-columns:repeat(2,1fr)}.metric strong{font-size:18px}.pricegrid{grid-template-columns:1fr}header{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body><main>
+<header><div><h1>Mi Cartera</h1><div class="sub">Análisis de inversiones · datos de tu Excel</div></div><span class="tag">Versión inicial</span></header>
+<section class="panel">
+<h2>1. Cargar movimientos</h2>
+<div class="controls"><label class="filebtn" for="file">Seleccionar Excel</label><input id="file" type="file" accept=".xlsx,.xls"><span id="filename" class="muted">Ningún archivo cargado</span></div>
+<p class="notice">Sube tu archivo Invers.xlsx. Se leen las hojas «Movimientos inversion» y sus movimientos; no se modificará el archivo original. El procesamiento se realiza en este dispositivo.</p><div id="status" class="notice"></div>
+</section>
+<section class="panel">
+<h2>2. Cotizaciones actuales</h2>
+<p class="notice">Introduce el precio actual de cada activo en su moneda de cotización. La app no inventa cotizaciones ni presupone que los tickers privados o no verificados tengan un precio público. Añade el tipo de cambio USD/EUR (cuántos euros vale 1 dólar).</p>
+<div class="pricegrid" id="prices"></div>
+<div style="max-width:220px;margin-top:14px"><label for="fx">Tipo de cambio USD → EUR</label><input id="fx" type="number" step="0.0001" value="0.92"></div>
+<div class="controls" style="margin-top:14px"><button id="calc">Actualizar análisis</button><button class="secondary" id="clear">Borrar datos</button></div>
+</section>
+<section id="dashboard" class="hidden">
+<div class="grid">
+<div class="metric"><small>Valor de mercado</small><strong id="value">—</strong></div>
+<div class="metric"><small>Coste de adquisición restante*</small><strong id="cost">—</strong></div>
+<div class="metric"><small>Ganancia / pérdida latente*</small><strong id="pnl">—</strong></div>
+<div class="metric"><small>Rentabilidad latente*</small><strong id="return">—</strong></div>
+</div>
+<section class="panel"><h2>Posiciones</h2><div class="tablewrap"><table><thead><tr><th>Activo</th><th>Unidades</th><th>Precio</th><th>Valor €</th><th>Coste €*</th><th>G/P €*</th><th>Peso</th></tr></thead><tbody id="holdings"></tbody></table></div></section>
+<section class="panel"><h2>Distribución de cartera</h2><div id="allocation"></div></section>
+<section class="panel"><h2>Lectura financiera</h2><div id="insights" class="notice"></div></section>
+<section class="panel"><h2>Calidad y limitaciones de los datos</h2><div id="quality" class="notice"></div></section>
+</section>
+<div class="footer">Mi Cartera · herramienta informativa. No constituye asesoramiento financiero ni fiscal.</div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+const assets=[
+{col:5,name:"MSCI World (IWDA)",ticker:"AMS:IWDA",ccy:"EUR"},
+{col:6,name:"SpaceX",ticker:"NASDAQ:SPCX (verificar)",ccy:"USD"},
+{col:7,name:"Tesla",ticker:"NASDAQ:TSLA",ccy:"USD"},
+{col:8,name:"Alphabet",ticker:"NASDAQ:GOOGL",ccy:"USD"},
+{col:9,name:"Anthropic",ticker:"NASDAQ:ANT (verificar)",ccy:"USD"},
+{col:10,name:"Microsoft",ticker:"NASDAQ:MSFT",ccy:"USD"},
+{col:11,name:"Nvidia",ticker:"NASDAQ:NVDA",ccy:"USD"}
+];
+let positions=null,rawRows=0,issues=[];
+const $=id=>document.getElementById(id);
+const money=(n)=>Number.isFinite(n)?new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(n):'—';
+const num=(n,d=4)=>Number.isFinite(n)?new Intl.NumberFormat('es-ES',{maximumFractionDigits:d}).format(n):'—';
+function renderPriceInputs(){ $('prices').innerHTML=assets.map((a,i)=>`<div class="priceitem"><strong>${a.name}</strong><label>${a.ticker} · ${a.ccy}</label><input type="number" step="any" min="0" placeholder="Precio actual (${a.ccy})" id="p${i}"></div>`).join('');}
+renderPriceInputs();
+function dateValue(v){if(v instanceof Date)return v;if(typeof v==='number'&&window.XLSX)return XLSX.SSF.parse_date_code(v)?new Date(Date.UTC(1899,11,30)+v*86400000):null;let d=new Date(v);return isNaN(d)?null:d}
+$('file').addEventListener('change',async e=>{
+ const f=e.target.files[0];if(!f)return;$('filename').textContent=f.name;$('status').textContent='Leyendo archivo…';
+ try{
+ if(!window.XLSX)throw new Error('No se ha podido cargar el lector Excel. Comprueba la conexión a internet y vuelve a intentarlo.');
+ const buf=await f.arrayBuffer(),book=XLSX.read(buf,{type:'array',cellDates:true});
+ const sheet=book.Sheets['Movimientos inversion'];if(!sheet)throw new Error('No encuentro la hoja «Movimientos inversion».');
+ const rows=XLSX.utils.sheet_to_json(sheet,{header:1,raw:true,defval:null});
+ if(!rows.length)throw new Error('La hoja de movimientos está vacía.');
+ const header=rows[3]||[];if(String(header[0]).toLowerCase()!=='fecha'||String(header[1]).toLowerCase()!=='producto')throw new Error('La estructura no coincide con la hoja esperada: las cabeceras deben estar en la fila 4.');
+ positions=assets.map(a=>({ ...a,units:0,lots:[],realized:0,buyCount:0,sellCount:0 }));
+ issues=[];rawRows=0;
+ for(let ri=4;ri<rows.length;ri++){
+  const r=rows[ri];if(!r||!r[0]||!r[1])continue;
+  const dt=dateValue(r[0]);const desc=String(r[1]);let hasAsset=false;
+  assets.forEach((a,ai)=>{
+   const units=Number(r[a.col]||0);if(!units)return;hasAsset=true;
+   const cashCol=a.ccy==='EUR'?3:4,feeCol=a.ccy==='EUR'?12:13;
+   const cash=Number(r[cashCol]||0),fee=Number(r[feeCol]||0);
+   const p=positions[ai];
+   if(units>0){
+    // Coste de compra = efectivo debitado + comisión debitada.
+    const buyCost=Math.max(0,-cash)+Math.max(0,-fee);
+    if(buyCost===0){issues.push(`${desc}: compra de ${a.name} sin salida de efectivo identificable.`);p.lots.push({qty:units,cost:null});}
+    else p.lots.push({qty:units,cost:buyCost});
+    p.buyCount++;
+   } else {
+    const sold=-units, proceeds=Math.max(0,cash-Math.max(0,-fee));
+    let remain=sold,allocated=0,unknown=false;
+    while(remain>1e-8&&p.lots.length){
+      const lot=p.lots[0],take=Math.min(remain,lot.qty);
+      if(lot.cost===null)unknown=true;else{const c=lot.cost*(take/lot.qty);allocated+=c;lot.cost-=c;}
+      lot.qty-=take;remain-=take;if(lot.qty<1e-8)p.lots.shift();
+    }
+    if(remain>1e-6){issues.push(`Venta de ${a.name} superior a las unidades compradas registradas.`);unknown=true;}
+    if(!unknown)p.realized+=proceeds-allocated;
+    p.sellCount++;
+   }
+  });
+  if(hasAsset)rawRows++;
+ }
+ $('status').innerHTML=`<span class="positive">Archivo leído correctamente.</span> ${rawRows} movimientos con operaciones de activos.`;
+ $('dashboard').classList.remove('hidden');draw();
+ }catch(err){positions=null;$('status').innerHTML=`<span class="error">${err.message}</span>`;$('dashboard').classList.add('hidden');}
+});
+function draw(){
+ if(!positions)return;
+ const fx=Number($('fx').value);let totalV=0,totalC=0,allCostKnown=true,rows=[];
+ positions.forEach((p,i)=>{
+  p.units=p.lots.reduce((s,l)=>s+l.qty,0);
+  p.cost=p.lots.every(l=>l.cost!==null)?p.lots.reduce((s,l)=>s+l.cost,0):null;
+  const price=Number($('p'+i).value);p.price=Number.isFinite(price)&&$('p'+i).value!==''?price:null;
+  p.value=p.price===null?null:p.units*p.price*(p.ccy==='USD'?fx:1);
+  p.costEUR=p.cost===null?null:p.cost*(p.ccy==='USD'?fx:1);
+  if(p.value!==null)totalV+=p.value;
+  if(p.costEUR!==null)totalC+=p.costEUR;else if(p.units>0)allCostKnown=false;
+  rows.push(p);
+ });
+ const allPrices=positions.every(p=>p.units<=1e-8||p.value!==null);
+ const pnl=allPrices&&allCostKnown?totalV-totalC:null;
+ $('value').textContent=allPrices?money(totalV):'Completa precios';
+ $('cost').textContent=allCostKnown?money(totalC):'Incompleto';
+ $('pnl').textContent=pnl===null?'—':money(pnl);
+ $('return').textContent=pnl===null||totalC===0?'—':num(pnl/totalC*100,2)+'%';
+ $('pnl').className=pnl===null?'':pnl>=0?'positive':'negative';
+ $('holdings').innerHTML=positions.map(p=>{
+  const w=allPrices&&totalV>0&&p.value!==null?p.value/totalV*100:null;
+  const gain=p.value!==null&&p.costEUR!==null?p.value-p.costEUR:null;
+  return `<tr><td>${p.name}<div class="muted">${p.ticker}</div></td><td>${num(p.units,6)}</td><td>${p.price===null?'—':num(p.price,4)+' '+p.ccy}</td><td>${p.value===null?'—':money(p.value)}</td><td>${p.costEUR===null?'—':money(p.costEUR)}</td><td class="${gain===null?'':gain>=0?'positive':'negative'}">${gain===null?'—':money(gain)}</td><td>${w===null?'—':num(w,1)+'%'}</td></tr>`;
+ }).join('');
+ $('allocation').innerHTML=positions.filter(p=>p.value!==null&&p.value>0).map(p=>`<div style="margin:12px 0"><div style="display:flex;justify-content:space-between"><span>${p.name}</span><b>${num(p.value/totalV*100,1)}%</b></div><div class="bar"><span style="width:${p.value/totalV*100}%"></span></div></div>`).join('')||'Introduce cotizaciones para ver la distribución.';
+ let text=[];
+ if(!allPrices)text.push('Faltan cotizaciones: el valor de mercado, la rentabilidad total y los pesos de cartera no se consideran completos hasta introducir un precio para cada posición abierta.');
+ if(!allCostKnown)text.push('Hay compras sin salida de efectivo identificable; por ello el coste de adquisición y la rentabilidad no son completos.');
+ if(fx<=0||!Number.isFinite(fx))text.push('El tipo de cambio USD/EUR no es válido.');
+ const concentrated=positions.filter(p=>p.value!==null&&totalV>0&&p.value/totalV>.25);
+ if(concentrated.length)text.push('Concentración: '+concentrated.map(p=>p.name).join(', ')+' supera individualmente el 25% del valor introducido.');
+ const world=positions.find(p=>p.name.startsWith('MSCI World'));
+ const singles=positions.filter(p=>p!==world&&p.value!==null&&p.value>0);
+ if(world&&world.value!==null&&totalV>0&&world.value/totalV<.5&&singles.length)text.push('La posición MSCI World representa menos de la mitad del valor de mercado introducido; el resto está en posiciones individuales o concentradas.');
+ if(!text.length)text.push('Con las cotizaciones introducidas, no se detectan incidencias de cálculo básicas. Esto no equivale a una evaluación de idoneidad o riesgo completa.');
+ $('insights').innerHTML=text.map(t=>`<p>• ${t}</p>`).join('');
+ $('quality').innerHTML=`<p>• Movimientos con operaciones identificados: ${rawRows}. Compras y ventas calculadas con método FIFO (primero en entrar, primero en salir).</p><p>• Las valoraciones en euros de activos USD convierten tanto el coste histórico agregado como el valor actual al tipo USD/EUR que introduzcas. Por tanto, la ganancia en euros incluye efecto divisa aproximado y no sustituye un cálculo fiscal con cambio histórico por operación.</p><p>• Las aportaciones y traspasos entre cuenta y corretaje no se consideran compras de activos. Se excluyen del coste de adquisición.</p><p>• El análisis no incluye efectivo residual en cuentas, dividendos, retenciones, impuestos ni comisiones no registradas en las columnas previstas.</p><p>• Incidencias detectadas: ${issues.length}. ${issues.slice(0,8).join(' ')}</p><p>• Los tickers indicados en el Excel son etiquetas de referencia, no una validación de que exista cotización pública o negociable. Verifica especialmente activos privados o tickers dudosos.</p>`;
+}
+$('calc').onclick=draw;
+$('clear').onclick=()=>{positions=null;$('file').value='';$('filename').textContent='Ningún archivo cargado';$('status').textContent='';$('dashboard').classList.add('hidden');renderPriceInputs();};
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script></body></html>
